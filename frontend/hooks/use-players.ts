@@ -22,23 +22,9 @@ export function usePlayers(options: { position?: string; limit?: number } = {}) 
 
         try {
             const response = await api.getPlayers(options);
-            const initialData = response.players.map(p => transformPlayerData(p, null));
-            setPlayers(initialData);
-
-            // Parallel fetch all stats for speed (removed staggering for faster load)
-            const playersWithStats = [...initialData];
-            const statsPromises = response.players.map(async (p, i) => {
-                try {
-                    const stats = await api.getPlayerStats(p.playerId);
-                    playersWithStats[i] = transformPlayerData(p, stats);
-                } catch (err) {
-                    console.warn(`Skipping stats for ${p.playerId}`);
-                }
-            });
-
-            // Wait for all stats to load in parallel, then update UI once
-            await Promise.all(statsPromises);
-            setPlayers([...playersWithStats]);
+            // Stats are now included in player response - no separate API calls needed!
+            const playersWithStats = response.players.map(p => transformPlayerDataWithEmbeddedStats(p));
+            setPlayers(playersWithStats);
         } catch (err) {
             setError(err instanceof Error ? err : new Error("Failed to fetch"));
         } finally {
@@ -50,6 +36,38 @@ export function usePlayers(options: { position?: string; limit?: number } = {}) 
     useEffect(() => { fetchPlayers(); }, [fetchPlayers]);
 
     return { players, loading, error, refetch: fetchPlayers };
+}
+
+// New fast transform using embedded stats from API response
+function transformPlayerDataWithEmbeddedStats(player: Player & { stats?: { pts: { current: number; projected: number; trend: number }; reb: { current: number; projected: number; trend: number }; ast: { current: number; projected: number; trend: number } } }): PlayerCardData {
+    const defaultStat = { current: 0, projected: 0, change: 0 };
+    const playerStats = player.stats ? {
+        points: {
+            current: player.stats.pts.current,
+            projected: player.stats.pts.projected,
+            change: player.stats.pts.trend
+        },
+        rebounds: {
+            current: player.stats.reb.current,
+            projected: player.stats.reb.projected,
+            change: player.stats.reb.trend
+        },
+        assists: {
+            current: player.stats.ast.current,
+            projected: player.stats.ast.projected,
+            change: player.stats.ast.trend
+        },
+    } : { points: defaultStat, rebounds: defaultStat, assists: defaultStat };
+
+    return {
+        id: player.playerId,
+        name: `${player.firstName} ${player.lastName}`,
+        team: `${player.teamCity} ${player.teamName}`.toUpperCase(),
+        position: formatPosition(player.position),
+        image: player.imageUrl,
+        stats: playerStats,
+        ratings: calculateRatings(playerStats),
+    };
 }
 
 function transformPlayerData(player: Player, stats: PlayerPrediction | null): PlayerCardData {

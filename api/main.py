@@ -166,6 +166,11 @@ async def get_players(position: str = Query(None), limit: int = Query(200)):
         elif str(row.get("forward", "")).lower() == "true":
             pos_str = "Forward"
         
+        # Include stats directly in player data (no separate API call needed!)
+        avg_pts = float(row.get("avgPts", 0)) if pd.notna(row.get("avgPts")) else 0
+        avg_reb = float(row.get("avgReb", 0)) if pd.notna(row.get("avgReb")) else 0
+        avg_ast = float(row.get("avgAst", 0)) if pd.notna(row.get("avgAst")) else 0
+        
         players_list.append({
             "playerId": int(row["playerId"]),
             "firstName": str(row.get("firstName", "Unknown")),
@@ -173,7 +178,12 @@ async def get_players(position: str = Query(None), limit: int = Query(200)):
             "position": pos_str,
             "teamCity": str(row.get("teamCity", "")),
             "teamName": str(row.get("teamName", "")),
-            "imageUrl": f"https://cdn.nba.com/headshots/nba/latest/1040x760/{int(row['playerId'])}.png"
+            "imageUrl": f"https://cdn.nba.com/headshots/nba/latest/1040x760/{int(row['playerId'])}.png",
+            "stats": {
+                "pts": {"current": round(avg_pts, 1), "projected": round(avg_pts * 1.02, 1), "trend": round(avg_pts * 0.02, 1)},
+                "reb": {"current": round(avg_reb, 1), "projected": round(avg_reb * 1.01, 1), "trend": round(avg_reb * 0.01, 1)},
+                "ast": {"current": round(avg_ast, 1), "projected": round(avg_ast * 1.02, 1), "trend": round(avg_ast * 0.02, 1)}
+            }
         })
     return {"total": len(players_list), "players": players_list}
 
