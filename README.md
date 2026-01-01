@@ -71,3 +71,35 @@ Advanced usage:
 Notes
 - The Streamlit app will fall back to `app/demo_data.json`/demo model if no trained model is present so you can preview behavior immediately. If you later train a model, place `models/model.pkl` in the `models/` folder and restart the server.
 
+---
+
+## 🏀 NBA Vision v3.1 - Working State
+
+**Last verified working:** January 1, 2026
+
+**Quick Start (Modern Frontend + API):**
+```powershell
+# Terminal 1 - Backend
+cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning
+.venv\Scripts\Activate.ps1
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 - Frontend  
+cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning\frontend
+pnpm run dev
+```
+
+**Then open:** http://localhost:3000
+
+**Features working:**
+- ✅ Star players (LeBron, Curry, Durant, etc.) appear at the top
+- ✅ Players sorted by average PPG (highest scorers first)
+- ✅ Position filters (Guards, Forwards, Centers)
+- ✅ Player cards with stats and predictions
+- ✅ ML model predictions for PTS/REB/AST
+
+**Git commit:** `243d0e9` - "NBA Vision v3.1 - Full working state with star players sorted by PPG"
+
+---
+*If something breaks, run `git checkout 243d0e9` to restore this exact working state.*
+
