@@ -1,306 +1,332 @@
-# 🎯 NBAVISION - Complete Architecture Overview
+# 🎯 NBA Vision - Technical Architecture
 
-## ✅ Migration Complete: Streamlit → FastAPI + Node.js/React
+## Overview
 
-All frontend Streamlit code has been removed. You now have:
-- ✨ Beautiful Node.js/React frontend with Next.js
-- 🔌 Python FastAPI backend serving your ML model
-- 📊 Real API for data communication
+NBA Vision is a full-stack machine learning application for NBA player statistics prediction and team matchup simulation. It combines:
+
+- **Python FastAPI backend** serving ML predictions
+- **Next.js React frontend** with modern UI components
+- **Two ML models**: Player stats predictor + Team matchup predictor
 
 ---
 
-## 📁 Project Structure
+## System Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                        Frontend                              │
+│                   Next.js 16 + TypeScript                   │
+│                                                              │
+│  ┌──────────┐  ┌──────────────┐  ┌───────────────┐          │
+│  │  Home    │  │   Matchup    │  │   Standings   │          │
+│  │ Players  │  │  Simulator   │  │   (Live)      │          │
+│  └────┬─────┘  └──────┬───────┘  └───────┬───────┘          │
+└───────┼────────────────┼─────────────────┼──────────────────┘
+        │                │                 │
+        ▼                ▼                 ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    FastAPI Backend                           │
+│                    (api/main.py)                            │
+│                                                              │
+│  ┌─────────────┐  ┌────────────────┐  ┌─────────────┐       │
+│  │ /api/players│  │/api/predict-   │  │/api/standings│      │
+│  │ /api/stats  │  │    matchup     │  │   (NBA.com) │       │
+│  └──────┬──────┘  └───────┬────────┘  └─────────────┘       │
+│         │                 │                                  │
+│         ▼                 ▼                                  │
+│  ┌─────────────┐  ┌────────────────┐                        │
+│  │ model.pkl   │  │matchup_model   │                        │
+│  │ (Player)    │  │    .pkl        │                        │
+│  └─────────────┘  └────────────────┘                        │
+└─────────────────────────────────────────────────────────────┘
+        │                 │
+        ▼                 ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Training Pipeline                         │
+│                                                              │
+│  ┌───────────────────┐  ┌───────────────────────┐           │
+│  │ train_advanced.py │  │   train_matchup.py    │           │
+│  │ (Player Model)    │  │   (Matchup Model)     │           │
+│  └─────────┬─────────┘  └───────────┬───────────┘           │
+│            │                        │                        │
+│            ▼                        ▼                        │
+│  ┌─────────────────────────────────────────────────────────┐│
+│  │                   Data Pipeline                          ││
+│  │           data_pipeline.py / data_pipeline_improved.py   ││
+│  └─────────────────────────────────────────────────────────┘│
+│                             │                                │
+│                             ▼                                │
+│  ┌─────────────────────────────────────────────────────────┐│
+│  │                 Data/archive/ (CSV)                      ││
+│  │  Players.csv │ PlayerStatistics.csv │ Games.csv │ ...   ││
+│  └─────────────────────────────────────────────────────────┘│
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Project Structure
 
 ```
 NBA_MachineLearning/
 │
-├── 📂 models/
-│   └── model.pkl              # Your trained ML model (89-91% R² accuracy!)
+├── api/
+│   └── main.py                 # FastAPI backend server (~460 lines)
+│                               # - Player endpoints (/api/players, /api/stats)
+│                               # - Matchup endpoints (/api/predict-matchup)
+│                               # - Standings endpoint (/api/standings)
+│                               # - Health checks
 │
-├── 📂 Data/
-│   └── archive/               # CSV data files
-│       ├── Players.csv
-│       ├── PlayerStatistics.csv
-│       └── ...
+├── models/
+│   ├── model.pkl               # Player prediction model (GradientBoosting)
+│   └── matchup_model.pkl       # Team matchup model (Classifier + Regressor)
 │
-├── 📂 src/                     # Python ML code
-│   ├── train.py              # Training with lagged features
-│   ├── train_advanced.py      # Advanced training (RandomForest + XGBoost)
-│   ├── data_pipeline.py       # Feature engineering
-│   ├── data_pipeline_improved.py  # With lagged features
-│   └── ...
+├── src/
+│   ├── train_advanced.py       # Player model training
+│   ├── train_matchup.py        # Matchup model training (NEW)
+│   ├── train.py                # Basic training script
+│   ├── data_pipeline.py        # Core feature engineering
+│   └── data_pipeline_improved.py # Enhanced pipeline with lagged features
 │
-├── 📂 api/
-│   └── main.py               # FastAPI backend server (NEW!)
-│
-├── 📂 frontend/              # React/Next.js app (NEW!)
-│   ├── pages/
-│   │   ├── _app.js          # App layout
-│   │   └── index.js         # Home page
+├── frontend/
+│   ├── app/
+│   │   ├── page.tsx            # Home - Player cards grid
+│   │   ├── matchup/page.tsx    # Matchup simulator
+│   │   └── standings/page.tsx  # Live NBA standings
+│   │
 │   ├── components/
-│   │   ├── Header.js        # Navigation
-│   │   ├── Hero.js          # Hero section
-│   │   ├── PlayerCard.js    # Player card component
-│   │   └── PlayerModal.js   # Player detail modal
-│   ├── lib/
-│   │   └── api.js           # API client for axios
-│   ├── styles/
-│   │   └── globals.css      # Tailwind + custom styles
-│   ├── package.json
-│   ├── next.config.js
-│   ├── tailwind.config.js
-│   └── postcss.config.js
+│   │   ├── header.tsx          # Navigation header
+│   │   ├── player-card.tsx     # Player card component
+│   │   ├── player-modal.tsx    # Detailed player view
+│   │   └── ui/                 # shadcn/ui components
+│   │
+│   ├── hooks/
+│   │   └── use-players.ts      # Players data hook
+│   │
+│   └── lib/
+│       ├── api.ts              # API client
+│       ├── types.ts            # TypeScript types
+│       └── utils.ts            # Utilities
 │
-├── SETUP.md                  # Setup instructions
-└── setup_frontend.bat        # Frontend setup script (Windows)
+└── Data/archive/
+    ├── Players.csv             # 6,681 NBA players
+    ├── PlayerStatistics.csv    # Player season statistics
+    ├── Games.csv               # 72,000+ historical games
+    ├── TeamStatistics.csv      # 144,000+ team performance records
+    └── LeagueSchedule*.csv     # Future game schedules
 ```
 
 ---
 
-## 🚀 Quick Start
+## Machine Learning Models
 
-### Step 1: Start the Backend API (Python)
+### 1. Player Prediction Model (`model.pkl`)
 
-The backend is already running! It's serving on **http://localhost:8000**
+**Purpose:** Predict next-season PTS, REB, AST for individual players
 
-If you need to restart it:
-```bash
-cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning
-python -m uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+**Algorithm:** GradientBoostingRegressor with Huber loss
+
+**Features (13 total):**
+- `curr_pts`, `curr_reb`, `curr_ast` — Current season stats
+- `age` — Player age
+- `position` — Encoded position (G/F/C)
+- `experience` — Years in league
+- `games_played` — Games in current season
+- `minutes_per_game` — Playing time
+- `field_goal_pct` — Shooting efficiency
+- `lag1_*`, `lag2_*` — Previous season stats (if available)
+
+**Training Data:** 30,318 player-season records
+
+**Performance:**
+| Target | R² Score |
+|--------|----------|
+| PTS | 0.91 |
+| REB | 0.91 |
+| AST | 0.90 |
+
+---
+
+### 2. Matchup Prediction Model (`matchup_model.pkl`)
+
+**Purpose:** Predict game outcomes between any two NBA teams
+
+**Algorithm:** 
+- Win predictor: GradientBoostingClassifier
+- Score predictor: GradientBoostingRegressor
+
+**Features (20 total):**
+- Rolling 10-game averages for each team:
+  - Points scored/allowed
+  - Field goal percentage
+  - 3-point percentage
+  - Rebounds, assists, steals, blocks
+- Head-to-head historical record
+- Home/away indicators
+- Offensive/defensive ratings
+
+**Training Data:** 14,849 historical games (34 teams, 876 H2H matchups)
+
+**Performance:**
+| Metric | Value |
+|--------|-------|
+| Accuracy | 75.7% |
+| ROC AUC | 0.826 |
+| Score MAE | 8.96 points |
+
+---
+
+## API Endpoints
+
+### Player Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/players` | GET | List players with optional filters |
+| `/api/stats/{id}` | GET | Get ML predictions for a player |
+| `/api/positions` | GET | List available positions |
+
+**Query Parameters for /api/players:**
+- `position` — Filter by position (G, F, C)
+- `limit` — Max results (default: 100)
+
+---
+
+### Matchup Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/teams` | GET | List all 30 NBA teams |
+| `/api/predict-matchup` | POST | Predict game outcome |
+
+**POST /api/predict-matchup:**
+```json
+{
+  "homeTeam": "Los Angeles Lakers",
+  "awayTeam": "Boston Celtics"
+}
 ```
 
-Check it's working:
-- Open http://localhost:8000/docs (interactive API docs!)
-- Or http://localhost:8000/api/health
-
-### Step 2: Setup Frontend (Node.js)
-
-#### Option A: Using the setup script (Recommended for Windows)
-```bash
-cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning
-.\setup_frontend.bat
+**Response:**
+```json
+{
+  "homeTeam": "Los Angeles Lakers",
+  "awayTeam": "Boston Celtics",
+  "predictedWinner": "Los Angeles Lakers",
+  "homeWinProbability": 0.58,
+  "awayWinProbability": 0.42,
+  "predictedHomeScore": 112,
+  "predictedAwayScore": 108
+}
 ```
 
-#### Option B: Manual setup
-```bash
-cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning\frontend
-npm install
+---
+
+### Live Data Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/standings` | GET | Current NBA standings from NBA.com |
+
+---
+
+## Data Flow
+
+### Player Predictions
+
+```
+1. User clicks player card
+2. Frontend calls GET /api/stats/{playerId}
+3. Backend loads player data from CSV
+4. Backend runs model.pkl prediction
+5. Returns { pts, reb, ast } projections
+6. Frontend displays in modal
 ```
 
-### Step 3: Start Frontend Development Server
-```bash
+### Matchup Predictions
+
+```
+1. User selects two teams
+2. Frontend calls POST /api/predict-matchup
+3. Backend loads matchup_model.pkl
+4. Model computes:
+   - Team feature vectors (rolling averages)
+   - Head-to-head history lookup
+   - Win probability & score prediction
+5. Returns winner, probability, scores
+6. Frontend displays simulation result
+```
+
+---
+
+## Development
+
+### Backend Development
+
+```powershell
+# Activate venv
+.venv\Scripts\Activate.ps1
+
+# Run with hot reload
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+### Frontend Development
+
+```powershell
 cd frontend
-npm run dev
+pnpm run dev
 ```
 
-Frontend runs on **http://localhost:3000**
+### Re-training Models
 
----
+```powershell
+# Player model
+python -m src.train_advanced --data-dir Data/archive --out-dir models
 
-## 🔌 API Endpoints
-
-Your FastAPI backend serves these endpoints:
-
-### Health & Info
-```
-GET http://localhost:8000/             # Health check
-GET http://localhost:8000/api/health   # Detailed status
-```
-
-### Players
-```
-GET http://localhost:8000/api/players?position=G&limit=50
-GET http://localhost:8000/api/player/123456
-GET http://localhost:8000/api/positions
-```
-
-### Predictions
-```
-GET http://localhost:8000/api/stats/123456
-POST http://localhost:8000/api/predict
-```
-
-### API Documentation
-Visit **http://localhost:8000/docs** for interactive Swagger docs!
-
----
-
-## 🎨 Frontend Features
-
-### Components Built
-✨ **Header** - Navigation with season selector
-🎯 **Hero** - "THE FUTURE IS NOW" landing section
-🃏 **PlayerCard** - Individual player cards with stats
-📋 **PlayerModal** - Detailed player view with predictions
-🎮 **Position Filters** - Filter by Guards/Forwards/Centers
-
-### Technologies
-- **Next.js 14** - React framework
-- **Tailwind CSS 3** - Styling
-- **Axios** - API client
-- **Responsive Design** - Mobile-friendly
-
----
-
-## 🔄 Data Flow
-
-```
-Frontend (Next.js)
-    ↓ (HTTP Request)
-API Client (Axios)
-    ↓
-FastAPI Backend
-    ↓
-Load Model (model.pkl)
-Load Player Data (Players.csv)
-    ↓
-Generate Predictions
-    ↓
-Return JSON
-    ↓ (HTTP Response)
-Frontend displays data
+# Matchup model
+python -m src.train_matchup
 ```
 
 ---
 
-## 📊 Model Performance (Your Trained Model)
+## Dependencies
 
-The model was trained with:
-- ✅ **Lagged features** (previous 2 seasons)
-- ✅ **RandomForest** (40 trees, depth=15)
-- ✅ **30,318 player-season records**
+### Python (requirements.txt)
+- fastapi, uvicorn — Web framework
+- scikit-learn — ML models
+- pandas, numpy — Data processing
+- nba_api — Live NBA data
+- joblib — Model serialization
 
-Accuracy:
-- **PTS (Points):** R² = 0.9068 (90.68% explained)
-- **REB (Rebounds):** R² = 0.9101 (91.01% explained)
-- **AST (Assists):** R² = 0.8960 (89.60% explained)
-
-**Production-ready accuracy!**
-
----
-
-## 🛠️ Development Workflow
-
-### Backend Changes
-Edit `api/main.py` → Auto-reloads (uvicorn reload mode)
-
-### Frontend Changes
-Edit `frontend/pages/*.js` or `frontend/components/*.js` → Auto-reloads (Next.js dev mode)
-
-### Adding New Features
-
-**Example: Add a new API endpoint**
-```python
-# In api/main.py
-@app.get("/api/team/{team_name}")
-async def get_team_players(team_name: str):
-    # Implementation
-    return {...}
-```
-
-**Example: Use new endpoint in frontend**
-```javascript
-// In frontend/lib/api.js
-getTeamPlayers: (teamName) => {
-  return api.get(`/api/team/${teamName}`)
-},
-```
+### Node.js (frontend/package.json)
+- next — React framework
+- typescript — Type safety
+- tailwindcss — Styling
+- @radix-ui — UI primitives
+- lucide-react — Icons
 
 ---
 
-## 🌍 Deployment
+## Key Files
 
-### Backend (Python)
-```bash
-uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 4
-```
-
-Deploy to: Heroku, Render, AWS EC2, etc.
-
-### Frontend (Next.js)
-```bash
-npm run build
-npm start
-```
-
-Deploy to: Vercel (recommended), Netlify, AWS, etc.
+| File | Lines | Purpose |
+|------|-------|---------|
+| api/main.py | ~460 | FastAPI server with all endpoints |
+| src/train_matchup.py | ~280 | Matchup model training |
+| src/train_advanced.py | ~350 | Player model training |
+| src/data_pipeline.py | ~160 | Feature engineering |
+| frontend/app/matchup/page.tsx | ~600 | Matchup simulator UI |
+| frontend/hooks/use-players.ts | ~120 | Player data hook |
 
 ---
 
-## 🐛 Troubleshooting
+## Version History
 
-### "Cannot connect to API"
-- ✓ Is FastAPI running? http://localhost:8000/api/health
-- ✓ Check `NEXT_PUBLIC_API_URL` in frontend `.env.local`
-- ✓ Check CORS settings in `api/main.py`
-
-### "Players not loading"
-- ✓ Is model file there? `models/model.pkl`
-- ✓ Are data files there? `Data/archive/*.csv`
-- ✓ Check API logs for errors
-
-### "Port already in use"
-```bash
-# Change backend port
-uvicorn api.main:app --port 8001
-
-# Change frontend port
-npm run dev -- -p 3001
-```
-
----
-
-## 📝 Environment Variables
-
-Create `frontend/.env.local`:
-```
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-For production:
-```
-NEXT_PUBLIC_API_URL=https://your-api-domain.com
-```
-
----
-
-## ✨ What's Next?
-
-1. **AI Scout Analysis** - Integrate AI model for player insights
-2. **Team Comparisons** - Compare players/teams side-by-side
-3. **Season Simulations** - Predict full season outcomes
-4. **Player Rankings** - Sort by predictions
-5. **Database** - Store predictions in MongoDB/PostgreSQL
-6. **Authentication** - User accounts and saved predictions
-7. **Real-time Updates** - WebSockets for live stats
-
----
-
-## 📚 File Locations
-
-| File | Location | Purpose |
-|------|----------|---------|
-| Model | `models/model.pkl` | Trained ML model |
-| Training | `src/train_advanced.py` | Model training script |
-| Backend | `api/main.py` | FastAPI server |
-| Frontend | `frontend/pages/index.js` | Home page |
-| Styles | `frontend/styles/globals.css` | Global styling |
-| API Client | `frontend/lib/api.js` | Axios instance |
-
----
-
-## 🎯 Success Criteria
-
-- ✅ FastAPI backend running on port 8000
-- ✅ Frontend runs on port 3000
-- ✅ Can fetch players from API
-- ✅ Player cards display with images
-- ✅ Can click cards to see details
-- ✅ Predictions show in modal
-- ✅ Position filters work
-
-**You've built a complete ML-powered web app!** 🚀
-
----
-
-Questions? Check http://localhost:8000/docs for API documentation!
+| Version | Date | Changes |
+|---------|------|---------|
+| 3.2 | Jan 2026 | Added matchup prediction model |
+| 3.1 | Jan 2026 | Star players, sorted by PPG |
+| 3.0 | Dec 2025 | Next.js frontend, FastAPI backend |
+| 2.0 | Dec 2025 | Streamlit app (deprecated) |
+| 1.0 | Nov 2025 | Initial ML pipeline |

@@ -1,108 +1,246 @@
-# NBA Season Predictor
+# 🏀 NBA Vision
 
-This repository contains a minimal pipeline and a small Streamlit app to train and test a player-level season statistics predictor (points/rebounds/assists). It uses the CSVs you already have in `Data/archive/`.
+> **Machine Learning-powered NBA player predictions and team matchup simulations**
 
-Quick steps
-
-1. Create a Python virtual environment and install requirements:
-
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1   # PowerShell
-   pip install -r requirements.txt
-   ```
-
-2. Train a model (this will read your CSVs from `Data/archive/` and create `models/model.pkl`):
-
-   ```powershell
-   python -m src.train --data-dir Data/archive --out-dir models
-   ```
-
-3. Run the Streamlit app:
-
-   ```powershell
-   streamlit run app/streamlit_app.py
-   ```
-
-Notes
-- The training script reads `PlayerStatistics.csv`, `Players.csv`, and `TeamStatistics.csv`. `PlayerStatistics.csv` can be large; the loader reads it in chunks so it should work on modest machines.
-- The UI lets you search for a player, inspect their recent season stats, and run predictions for the next season.
-
-If you want a fuller model or nicer UX, tell me which targets you'd like to prioritize and I can iterate (more features, hyperparameter tuning, nicer visuals).
-
-Quick static demo (no Python required)
-----------------------------------
-If you don't want to install Python right now, you can preview a static demo frontend that uses sample predictions.
-
-- Open `app/demo.html` in your browser (double-click or File -> Open). It will load `app/demo_data.json` locally and display a small UI with sample players and predicted stats.
-
-This is a non-interactive demo (predictions are embedded in `demo_data.json`) intended so you can see the front-end look immediately.
-
-Run the full Streamlit app (one-command)
---------------------------------------
-If you want to run the interactive Streamlit app locally (it will start a small web server on localhost), there's a helper PowerShell script that does everything for you:
-
-1. Make sure Python 3.10+ is installed and on PATH.
-2. From the repository root run (PowerShell):
-
-```powershell
-.\run_server.ps1
-```
-
-What the script does:
-- Creates a `.venv` virtual environment if missing.
-- Installs dependencies from `requirements.txt`.
-- If no trained model exists, it will create a demo model (`models/model.pkl`) so the app shows sample predictions immediately.
-- Starts the Streamlit server (the app will be available at a localhost URL printed in the terminal, e.g. http://localhost:8501).
-
-Advanced usage:
-- To explicitly create the demo model before starting the server:
-
-```powershell
-.\run_server.ps1 -createDemoModel
-```
-
-- To train a real model from your CSVs (this will take longer):
-
-```powershell
-.\run_server.ps1 -trainModel
-```
-
-Notes
-- The Streamlit app will fall back to `app/demo_data.json`/demo model if no trained model is present so you can preview behavior immediately. If you later train a model, place `models/model.pkl` in the `models/` folder and restart the server.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ---
 
-## 🏀 NBA Vision v3.1 - Working State
+## 🌟 Features
 
-**Last verified working:** January 1, 2026
+### Player Predictions
+- **ML-powered stats forecasting** — Predict PTS, REB, AST for any NBA player
+- **Current NBA stars** — Features LeBron, Curry, Durant, Giannis and 100+ active players
+- **Intelligent sorting** — Players ranked by average PPG for easy discovery
+- **Position filtering** — Filter by Guards, Forwards, or Centers
 
-**Quick Start (Modern Frontend + API):**
+### Team Matchup Simulator
+- **Head-to-head predictions** — Simulate any matchup between 30 NBA teams
+- **Win probability** — ML model predicts winner with 75.7% accuracy
+- **Score predictions** — Projected final scores with ±8.96 point accuracy
+- **Historical context** — Model trained on 72,000+ historical games
+
+### Live Standings
+- **Real-time data** — Current NBA standings pulled from NBA.com
+- **Conference views** — Eastern and Western conference breakdowns
+
+---
+
+## 📸 Screenshots
+
+| Player Cards | Matchup Simulator |
+|:---:|:---:|
+| Player stats with ML predictions | Team vs team predictions |
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- **Python 3.10+** with pip
+- **Node.js 18+** with pnpm (or npm)
+- **Git**
+
+### 1. Clone & Setup Backend
+
 ```powershell
-# Terminal 1 - Backend
-cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning
-.venv\Scripts\Activate.ps1
-uvicorn api.main:app --host 127.0.0.1 --port 8000
+# Clone repository
+git clone https://github.com/your-username/NBA_MachineLearning.git
+cd NBA_MachineLearning
 
-# Terminal 2 - Frontend  
-cd C:\Users\joshj\OneDrive\Desktop\NBA_MachineLearning\frontend
+# Create virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   # Windows PowerShell
+# source .venv/bin/activate    # Linux/macOS
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### 2. Start the API Server
+
+```powershell
+uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+The API is now live at **http://127.0.0.1:8000** — Visit `/docs` for interactive documentation.
+
+### 3. Setup & Run Frontend
+
+```powershell
+cd frontend
+pnpm install   # or: npm install
+pnpm run dev   # or: npm run dev
+```
+
+Open **http://localhost:3000** in your browser 🎉
+
+---
+
+## 📁 Project Structure
+
+```
+NBA_MachineLearning/
+├── api/
+│   └── main.py                 # FastAPI backend (all endpoints)
+│
+├── frontend/                   # Next.js React frontend
+│   ├── app/                    # App router pages
+│   │   ├── page.tsx            # Home (player cards)
+│   │   ├── matchup/page.tsx    # Matchup simulator
+│   │   └── standings/page.tsx  # Live standings
+│   ├── components/             # UI components
+│   ├── hooks/                  # React hooks
+│   └── lib/                    # API client & utilities
+│
+├── models/
+│   ├── model.pkl               # Player prediction model
+│   └── matchup_model.pkl       # Team matchup model
+│
+├── src/                        # ML training scripts
+│   ├── train_advanced.py       # Player model training
+│   ├── train_matchup.py        # Matchup model training
+│   └── data_pipeline.py        # Feature engineering
+│
+└── Data/archive/               # Training data (CSV)
+    ├── Players.csv             # 6,681 players
+    ├── PlayerStatistics.csv    # Player season stats
+    ├── Games.csv               # 72,000+ game results
+    └── TeamStatistics.csv      # Team performance data
+```
+
+---
+
+## 🔌 API Reference
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/health` | GET | Health check |
+| `/api/players` | GET | List players (supports `?position=G&limit=50`) |
+| `/api/stats/{player_id}` | GET | Get ML predictions for a player |
+| `/api/teams` | GET | List all 30 NBA teams |
+| `/api/predict-matchup` | POST | Predict matchup outcome |
+| `/api/standings` | GET | Get current NBA standings |
+
+### Example: Predict a Matchup
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/predict-matchup \
+  -H "Content-Type: application/json" \
+  -d '{"homeTeam": "Los Angeles Lakers", "awayTeam": "Boston Celtics"}'
+```
+
+**Response:**
+```json
+{
+  "homeTeam": "Los Angeles Lakers",
+  "awayTeam": "Boston Celtics",
+  "predictedWinner": "Los Angeles Lakers",
+  "homeWinProbability": 0.58,
+  "awayWinProbability": 0.42,
+  "predictedHomeScore": 112,
+  "predictedAwayScore": 108
+}
+```
+
+---
+
+## 🤖 Machine Learning Models
+
+### Player Prediction Model
+
+| Metric | Value |
+|--------|-------|
+| Algorithm | Gradient Boosting (Huber loss) |
+| Features | 13 (age, position, current stats, etc.) |
+| Training Samples | 30,318 player-seasons |
+| R² Score | ~0.89-0.91 |
+
+**Targets:** Points (PTS), Rebounds (REB), Assists (AST)
+
+### Matchup Prediction Model
+
+| Metric | Value |
+|--------|-------|
+| Win Predictor | Gradient Boosting Classifier |
+| Score Predictor | Gradient Boosting Regressor |
+| Features | 20 (offensive/defensive ratings, H2H history) |
+| Training Samples | 14,849 games |
+| Accuracy | **75.7%** |
+| ROC AUC | **0.826** |
+| Score MAE | **8.96 points** |
+
+---
+
+## 🛠️ Training Models
+
+### Re-train Player Model
+
+```powershell
+python -m src.train_advanced --data-dir Data/archive --out-dir models
+```
+
+### Re-train Matchup Model
+
+```powershell
+python -m src.train_matchup
+```
+
+---
+
+## 🧪 Development
+
+### Run Backend with Hot Reload
+
+```powershell
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+### Run Frontend with Hot Reload
+
+```powershell
+cd frontend
 pnpm run dev
 ```
 
-**Then open:** http://localhost:3000
+### Check API Documentation
 
-**Features working:**
-- ✅ Star players (LeBron, Curry, Durant, etc.) appear at the top
-- ✅ Players sorted by average PPG (highest scorers first)
-- ✅ Position filters (Guards, Forwards, Centers)
-- ✅ Player cards with stats and predictions
-- ✅ ML model predictions for PTS/REB/AST
-
-**Git commit:** `243d0e9` - "NBA Vision v3.1 - Full working state with star players sorted by PPG"
+Visit **http://127.0.0.1:8000/docs** for interactive Swagger UI.
 
 ---
-*If something breaks, run `git checkout 243d0e9` to restore this exact working state.*
+
+## 📦 Tech Stack
+
+**Backend:**
+- Python 3.10+
+- FastAPI + Uvicorn
+- Scikit-learn (ML models)
+- Pandas (data processing)
+- nba_api (live data)
+
+**Frontend:**
+- Next.js 16 (React)
+- TypeScript
+- Tailwind CSS
+- shadcn/ui components
 
 ---
-**josh was here** 🏀 - January 1, 2026
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+## 🙏 Acknowledgments
+
+- NBA data sourced from public APIs and datasets
+- Built with ❤️ using modern ML and web technologies
+
+---
+
+**Made by Josh** 🏀
 

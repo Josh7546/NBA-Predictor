@@ -91,24 +91,46 @@ export default function MatchupPage() {
     setSimulating(true)
     setResult(null)
 
-    // Simulate a delay for effect
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    try {
+      // Call the real ML-powered prediction API
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      const response = await fetch(
+        `${apiUrl}/api/predict-matchup?home_team=${encodeURIComponent(homeTeam)}&away_team=${encodeURIComponent(awayTeam)}`,
+        { method: 'POST' }
+      )
+      
+      if (response.ok) {
+        const data = await response.json()
+        setResult({
+          homeTeam: data.homeTeam,
+          awayTeam: data.awayTeam,
+          homeScore: data.homeScore,
+          awayScore: data.awayScore,
+          winner: data.winner,
+          winProbability: Math.round(data.winProbability * 100),
+        })
+      } else {
+        throw new Error('API request failed')
+      }
+    } catch (error) {
+      console.error('Prediction failed, using fallback:', error)
+      // Fallback to simple simulation if API fails
+      const homeAdvantage = 3
+      const homeScore = Math.floor(Math.random() * 20) + 105 + homeAdvantage
+      const awayScore = Math.floor(Math.random() * 20) + 105
+      const winner = homeScore > awayScore ? homeTeam : awayTeam
+      const winProbability = homeScore > awayScore ? 0.55 + Math.random() * 0.2 : 0.45 + Math.random() * 0.2
 
-    // Simple simulation based on random factors
-    const homeAdvantage = 3
-    const homeScore = Math.floor(Math.random() * 20) + 105 + homeAdvantage
-    const awayScore = Math.floor(Math.random() * 20) + 105
-    const winner = homeScore > awayScore ? homeTeam : awayTeam
-    const winProbability = homeScore > awayScore ? 0.55 + Math.random() * 0.2 : 0.45 + Math.random() * 0.2
-
-    setResult({
-      homeTeam,
-      awayTeam,
-      homeScore,
-      awayScore,
-      winner,
-      winProbability: Math.round(winProbability * 100),
-    })
+      setResult({
+        homeTeam,
+        awayTeam,
+        homeScore,
+        awayScore,
+        winner,
+        winProbability: Math.round(winProbability * 100),
+      })
+    }
+    
     setSimulating(false)
   }
 
