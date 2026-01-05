@@ -450,6 +450,52 @@ async def get_standings():
             "error": str(e)
         }
 
+@app.get("/api/recent-games")
+async def get_recent_games(limit: int = Query(20, ge=1, le=100)):
+    """Get recent games from the current season."""
+    try:
+        games_path = BASE_DIR / "Data" / "archive" / "Games.csv"
+        if not games_path.exists():
+            return {"games": [], "error": "Games data not found"}
+        
+        # Read games and get the most recent ones
+        games_df = pd.read_csv(str(games_path))
+        
+        # Parse the datetime with flexible format (handles timezone offsets)
+        games_df['gameDate'] = pd.to_datetime(games_df['gameDateTimeEst'], format='mixed', utc=True)
+        games_df = games_df.sort_values('gameDate', ascending=False)
+        
+        # Get the most recent games
+        recent = games_df.head(limit)
+        
+        games = []
+        for _, row in recent.iterrows():
+            home_team = f"{row['hometeamCity']} {row['hometeamName']}"
+            away_team = f"{row['awayteamCity']} {row['awayteamName']}"
+            home_score = int(row['homeScore']) if pd.notna(row['homeScore']) else 0
+            away_score = int(row['awayScore']) if pd.notna(row['awayScore']) else 0
+            winner_id = row['winner']
+            
+            # Determine winner by comparing IDs
+            if winner_id == row['hometeamId']:
+                winner = home_team
+            else:
+                winner = away_team
+            
+            games.append({
+                "id": int(row['gameId']),
+                "date": row['gameDate'].strftime('%b %d, %Y'),
+                "homeTeam": home_team,
+                "awayTeam": away_team,
+                "homeScore": home_score,
+                "awayScore": away_score,
+                "winner": winner
+            })
+        
+        return {"games": games, "total": len(games)}
+    except Exception as e:
+        return {"games": [], "error": str(e)}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)

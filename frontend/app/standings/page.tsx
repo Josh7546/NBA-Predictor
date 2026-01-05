@@ -47,7 +47,6 @@ export default function StandingsPage() {
 
   const westernConference = standings?.western || []
   const easternConference = standings?.eastern || []
-  const isLiveData = standings?.source === 'NBA.com'
 
   // Show error state if no data
   if (!loading && !standings) {
@@ -68,15 +67,15 @@ export default function StandingsPage() {
       {/* Hero Section */}
       <section className="container mx-auto px-4 py-16 text-center">
         <h1 className="text-5xl md:text-6xl lg:text-7xl font-black mb-6 tracking-tighter">
-          {isLiveData ? 'LIVE ' : 'PROJECTED '}
+          LIVE{' '}
           <span className="bg-gradient-to-r from-[#6366f1] via-[#3b82f6] to-[#06b6d4] bg-clip-text text-transparent">
             STANDINGS
           </span>
         </h1>
         <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          {isLiveData
-            ? `Current ${standings?.season || '2024-25'} NBA standings from NBA.com`
-            : 'Estimated Win/Loss records based on 10,000 simulations.'
+          {loading
+            ? 'Fetching current NBA standings...'
+            : `Current ${standings?.season || '2024-25'} NBA standings from NBA.com`
           }
         </p>
         {/* Status indicator */}

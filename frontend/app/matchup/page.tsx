@@ -21,6 +21,16 @@ interface MatchResult {
   winProbability: number
 }
 
+interface PastMatch {
+  id: number
+  date: string
+  homeTeam: string
+  awayTeam: string
+  homeScore: number
+  awayScore: number
+  winner: string
+}
+
 // Fallback teams if API is unavailable
 const fallbackTeams = [
   { id: "OKC", name: "Thunder", city: "Oklahoma City", conference: "West" },
@@ -33,42 +43,14 @@ const fallbackTeams = [
   { id: "LAL", name: "Lakers", city: "Los Angeles", conference: "West" },
 ]
 
-const mockPastMatches = [
-  {
-    id: 1,
-    date: "Dec 15, 2025",
-    homeTeam: "Oklahoma City Thunder",
-    awayTeam: "Denver Nuggets",
-    homeScore: 118,
-    awayScore: 112,
-    winner: "Oklahoma City Thunder",
-  },
-  {
-    id: 2,
-    date: "Nov 28, 2025",
-    homeTeam: "Denver Nuggets",
-    awayTeam: "Oklahoma City Thunder",
-    homeScore: 125,
-    awayScore: 119,
-    winner: "Denver Nuggets",
-  },
-  {
-    id: 3,
-    date: "Oct 22, 2025",
-    homeTeam: "Oklahoma City Thunder",
-    awayTeam: "Denver Nuggets",
-    homeScore: 108,
-    awayScore: 105,
-    winner: "Oklahoma City Thunder",
-  },
-]
-
 export default function MatchupPage() {
   const [teams, setTeams] = useState<Team[]>(fallbackTeams)
   const [homeTeam, setHomeTeam] = useState("Oklahoma City Thunder")
   const [awayTeam, setAwayTeam] = useState("Denver Nuggets")
   const [simulating, setSimulating] = useState(false)
   const [result, setResult] = useState<MatchResult | null>(null)
+  const [pastMatches, setPastMatches] = useState<PastMatch[]>([])
+  const [loadingMatches, setLoadingMatches] = useState(true)
 
   // Fetch teams from API
   useEffect(() => {
@@ -87,6 +69,26 @@ export default function MatchupPage() {
     fetchTeams()
   }, [])
 
+  // Fetch recent games from API
+  useEffect(() => {
+    const fetchRecentGames = async () => {
+      try {
+        setLoadingMatches(true)
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/recent-games?limit=10`)
+        if (response.ok) {
+          const data = await response.json()
+          setPastMatches(data.games || [])
+        }
+      } catch (e) {
+        console.log('Failed to fetch recent games')
+        setPastMatches([])
+      } finally {
+        setLoadingMatches(false)
+      }
+    }
+    fetchRecentGames()
+  }, [])
+
   const simulateGame = async () => {
     setSimulating(true)
     setResult(null)
@@ -98,7 +100,7 @@ export default function MatchupPage() {
         `${apiUrl}/api/predict-matchup?home_team=${encodeURIComponent(homeTeam)}&away_team=${encodeURIComponent(awayTeam)}`,
         { method: 'POST' }
       )
-      
+
       if (response.ok) {
         const data = await response.json()
         setResult({
@@ -130,7 +132,7 @@ export default function MatchupPage() {
         winProbability: Math.round(winProbability * 100),
       })
     }
-    
+
     setSimulating(false)
   }
 
@@ -186,7 +188,7 @@ export default function MatchupPage() {
                   SIMULATING...
                 </>
               ) : (
-                '🤖 SIMULATE GAME'
+                'SIMULATE GAME'
               )}
             </Button>
           </div>
@@ -234,73 +236,77 @@ export default function MatchupPage() {
       <section className="container mx-auto px-4 py-16 max-w-6xl">
         <div className="mb-8">
           <h2 className="text-3xl md:text-4xl font-black mb-3">
-            PAST{" "}
+            RECENT{" "}
             <span className="bg-gradient-to-r from-[#6366f1] via-[#3b82f6] to-[#06b6d4] bg-clip-text text-transparent">
-              MATCHES
+              GAMES
             </span>
           </h2>
-          <p className="text-muted-foreground">Historical matchup results between selected teams</p>
+          <p className="text-muted-foreground">Latest games from the 2025-26 season</p>
         </div>
 
-        <div className="space-y-4">
-          {mockPastMatches.map((match) => (
-            <div
-              key={match.id}
-              className="bg-[#0f172a] border border-[#1e293b] rounded-xl p-6 hover:border-[#334155] transition-colors"
-            >
-              <div className="flex items-center justify-between gap-6">
-                {/* Date */}
-                <div className="text-sm text-muted-foreground font-medium min-w-[120px]">{match.date}</div>
+        {loadingMatches ? (
+          <div className="bg-[#0f172a] border border-[#1e293b] rounded-xl p-12 text-center">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#6366f1]" />
+            <p className="text-muted-foreground">Loading recent games...</p>
+          </div>
+        ) : pastMatches.length > 0 ? (
+          <div className="space-y-4">
+            {pastMatches.map((match) => (
+              <div
+                key={match.id}
+                className="bg-[#0f172a] border border-[#1e293b] rounded-xl p-6 hover:border-[#334155] transition-colors"
+              >
+                <div className="flex items-center justify-between gap-6">
+                  {/* Date */}
+                  <div className="text-sm text-muted-foreground font-medium min-w-[120px]">{match.date}</div>
 
-                {/* Teams and Scores */}
-                <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-                  {/* Home Team */}
-                  <div className="flex items-center justify-end gap-3">
-                    <span
-                      className={`text-lg font-bold ${match.winner === match.homeTeam ? "text-white" : "text-muted-foreground"}`}
-                    >
-                      {match.homeTeam}
-                    </span>
-                    <span
-                      className={`text-2xl font-black ${match.winner === match.homeTeam ? "text-[#6366f1]" : "text-muted-foreground"}`}
-                    >
-                      {match.homeScore}
-                    </span>
+                  {/* Teams and Scores */}
+                  <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+                    {/* Home Team */}
+                    <div className="flex items-center justify-end gap-3">
+                      <span
+                        className={`text-lg font-bold ${match.winner === match.homeTeam ? "text-white" : "text-muted-foreground"}`}
+                      >
+                        {match.homeTeam}
+                      </span>
+                      <span
+                        className={`text-2xl font-black ${match.winner === match.homeTeam ? "text-[#6366f1]" : "text-muted-foreground"}`}
+                      >
+                        {match.homeScore}
+                      </span>
+                    </div>
+
+                    {/* Separator */}
+                    <div className="text-muted-foreground font-bold">VS</div>
+
+                    {/* Away Team */}
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`text-2xl font-black ${match.winner === match.awayTeam ? "text-[#6366f1]" : "text-muted-foreground"}`}
+                      >
+                        {match.awayScore}
+                      </span>
+                      <span
+                        className={`text-lg font-bold ${match.winner === match.awayTeam ? "text-white" : "text-muted-foreground"}`}
+                      >
+                        {match.awayTeam}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Separator */}
-                  <div className="text-muted-foreground font-bold">VS</div>
-
-                  {/* Away Team */}
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`text-2xl font-black ${match.winner === match.awayTeam ? "text-[#6366f1]" : "text-muted-foreground"}`}
-                    >
-                      {match.awayScore}
-                    </span>
-                    <span
-                      className={`text-lg font-bold ${match.winner === match.awayTeam ? "text-white" : "text-muted-foreground"}`}
-                    >
-                      {match.awayTeam}
+                  {/* Winner Badge */}
+                  <div className="min-w-[100px] text-right">
+                    <span className="inline-block bg-[#6366f1]/20 text-[#6366f1] text-xs font-bold px-3 py-1 rounded-full">
+                      W
                     </span>
                   </div>
-                </div>
-
-                {/* Winner Badge */}
-                <div className="min-w-[100px] text-right">
-                  <span className="inline-block bg-[#6366f1]/20 text-[#6366f1] text-xs font-bold px-3 py-1 rounded-full">
-                    W
-                  </span>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Empty State */}
-        {mockPastMatches.length === 0 && (
+            ))}
+          </div>
+        ) : (
           <div className="bg-[#0f172a] border border-[#1e293b] rounded-xl p-12 text-center">
-            <p className="text-muted-foreground">No past matches found between these teams.</p>
+            <p className="text-muted-foreground">No recent games available.</p>
           </div>
         )}
       </section>
