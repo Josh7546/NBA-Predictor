@@ -1,246 +1,197 @@
-# 🏀 NBA Vision
+# NBA Predictor
 
-> **Machine Learning-powered NBA player predictions and team matchup simulations**
+Full-stack machine learning application for player-statistic forecasting and team matchup prediction. The system combines a Python FastAPI service, a Next.js and TypeScript frontend, Scikit-learn models, and CSV-based historical data pipelines.
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+## Machine Learning Models
 
----
-
-## 🌟 Features
-
-### Player Predictions
-- **ML-powered stats forecasting** — Predict PTS, REB, AST for any NBA player
-- **Current NBA stars** — Features LeBron, Curry, Durant, Giannis and 100+ active players
-- **Intelligent sorting** — Players ranked by average PPG for easy discovery
-- **Position filtering** — Filter by Guards, Forwards, or Centers
-
-### Team Matchup Simulator
-- **Head-to-head predictions** — Simulate any matchup between 30 NBA teams
-- **Win probability** — ML model predicts winner with 75.7% accuracy
-- **Score predictions** — Projected final scores with ±8.96 point accuracy
-- **Historical context** — Model trained on 72,000+ historical games
-
-### Live Standings
-- **Real-time data** — Current NBA standings pulled from NBA.com
-- **Conference views** — Eastern and Western conference breakdowns
-
----
-
-## 📸 Screenshots
-
-| Player Cards | Matchup Simulator |
-|:---:|:---:|
-| Player stats with ML predictions | Team vs team predictions |
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- **Python 3.10+** with pip
-- **Node.js 18+** with pnpm (or npm)
-- **Git**
-
-### 1. Clone & Setup Backend
-
-```powershell
-# Clone repository
-git clone https://github.com/your-username/NBA_MachineLearning.git
-cd NBA_MachineLearning
-
-# Create virtual environment
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1   # Windows PowerShell
-# source .venv/bin/activate    # Linux/macOS
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Start the API Server
-
-```powershell
-uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-The API is now live at **http://127.0.0.1:8000** — Visit `/docs` for interactive documentation.
-
-### 3. Setup & Run Frontend
-
-```powershell
-cd frontend
-pnpm install   # or: npm install
-pnpm run dev   # or: npm run dev
-```
-
-Open **http://localhost:3000** in your browser 🎉
-
----
-
-## 📁 Project Structure
-
-```
-NBA_MachineLearning/
-├── api/
-│   └── main.py                 # FastAPI backend (all endpoints)
-│
-├── frontend/                   # Next.js React frontend
-│   ├── app/                    # App router pages
-│   │   ├── page.tsx            # Home (player cards)
-│   │   ├── matchup/page.tsx    # Matchup simulator
-│   │   └── standings/page.tsx  # Live standings
-│   ├── components/             # UI components
-│   ├── hooks/                  # React hooks
-│   └── lib/                    # API client & utilities
-│
-├── models/
-│   ├── model.pkl               # Player prediction model
-│   └── matchup_model.pkl       # Team matchup model
-│
-├── src/                        # ML training scripts
-│   ├── train_advanced.py       # Player model training
-│   ├── train_matchup.py        # Matchup model training
-│   └── data_pipeline.py        # Feature engineering
-│
-└── Data/archive/               # Training data (CSV)
-    ├── Players.csv             # 6,681 players
-    ├── PlayerStatistics.csv    # Player season stats
-    ├── Games.csv               # 72,000+ game results
-    └── TeamStatistics.csv      # Team performance data
-```
-
----
-
-## 🔌 API Reference
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/health` | GET | Health check |
-| `/api/players` | GET | List players (supports `?position=G&limit=50`) |
-| `/api/stats/{player_id}` | GET | Get ML predictions for a player |
-| `/api/teams` | GET | List all 30 NBA teams |
-| `/api/predict-matchup` | POST | Predict matchup outcome |
-| `/api/standings` | GET | Get current NBA standings |
-
-### Example: Predict a Matchup
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/predict-matchup \
-  -H "Content-Type: application/json" \
-  -d '{"homeTeam": "Los Angeles Lakers", "awayTeam": "Boston Celtics"}'
-```
-
-**Response:**
-```json
-{
-  "homeTeam": "Los Angeles Lakers",
-  "awayTeam": "Boston Celtics",
-  "predictedWinner": "Los Angeles Lakers",
-  "homeWinProbability": 0.58,
-  "awayWinProbability": 0.42,
-  "predictedHomeScore": 112,
-  "predictedAwayScore": 108
-}
-```
-
----
-
-## 🤖 Machine Learning Models
+The project exposes two Gradient Boosting model workflows. The evaluation values below are the current project benchmarks and are reported on held-out test data.
 
 ### Player Prediction Model
 
-| Metric | Value |
-|--------|-------|
-| Algorithm | Gradient Boosting (Huber loss) |
-| Features | 13 (age, position, current stats, etc.) |
-| Training Samples | 30,318 player-seasons |
-| R² Score | ~0.89-0.91 |
+`model.pkl` contains three `GradientBoostingRegressor` models using Huber loss to forecast next-season points, rebounds, and assists.
 
-**Targets:** Points (PTS), Rebounds (REB), Assists (AST)
+| Measure | Value |
+| --- | --- |
+| Features | 13 engineered features |
+| Training records | 30,318 player-season records |
+| Targets | PTS, REB, AST |
+| R2 score | 0.90-0.91 by target |
 
-### Matchup Prediction Model
+Features include current production, minutes, games played, age, distance from position-specific peak age, recent scoring trend, position indicators, and an above-20-points indicator. Features are standardized with `StandardScaler` before training.
 
-| Metric | Value |
-|--------|-------|
-| Win Predictor | Gradient Boosting Classifier |
-| Score Predictor | Gradient Boosting Regressor |
-| Features | 20 (offensive/defensive ratings, H2H history) |
-| Training Samples | 14,849 games |
-| Accuracy | **75.7%** |
-| ROC AUC | **0.826** |
-| Score MAE | **8.96 points** |
+### Team Matchup Model
 
----
+`matchup_model.pkl` combines a `GradientBoostingClassifier` for the home-team win probability with a `GradientBoostingRegressor` for score differential.
 
-## 🛠️ Training Models
+| Measure | Value |
+| --- | --- |
+| Features | 20 engineered team and matchup features |
+| Training records | 14,849 historical games |
+| Accuracy | 75.7% |
+| ROC AUC | 0.826 |
+| Score MAE | 8.96 points |
 
-### Re-train Player Model
+Features include rolling team performance, offensive and defensive ratings, shooting efficiency, rebounds, assists, turnovers, recent win percentage, point differentials, and head-to-head history.
 
-```powershell
-python -m src.train_advanced --data-dir Data/archive --out-dir models
+## Overview
+
+The application provides three frontend workflows:
+
+- Player browsing with position filtering and model-backed player projections.
+- Team matchup simulation with win probabilities, predicted scores, and score differential.
+- Live conference standings sourced through `nba_api`.
+
+The backend loads model artifacts and CSV data at startup, caches live player statistics for one hour, and serves an OpenAPI document through FastAPI.
+
+## Architecture
+
+```text
+Next.js 16 / React 19 / TypeScript frontend
+                |
+                v
+FastAPI application in api/main.py
+       |                    |
+       v                    v
+Player model            Matchup model
+model.pkl               matchup_model.pkl
+       |                    |
+       +----------+---------+
+                  v
+     Data/archive CSV datasets
 ```
 
-### Re-train Matchup Model
+## Quick Start
+
+### Prerequisites
+
+- Python 3.10 or newer
+- Node.js 18 or newer
+- pnpm or npm
+- Git
+
+### Clone and install the backend
 
 ```powershell
+git clone https://github.com/Josh7546/NBA-Predictor.git
+cd NBA-Predictor
+
+python -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+pip install -r requirements.txt
+pip install fastapi uvicorn nba_api
+```
+
+On Linux or macOS, activate the environment with `source .venv/bin/activate`.
+
+### Generate model artifacts
+
+The trained `.pkl` files are local artifacts and are excluded from Git. Generate them before starting the API:
+
+```powershell
+python -m src.train_advanced
 python -m src.train_matchup
 ```
 
----
+Both commands read from `Data/archive/` and write to `models/`.
 
-## 🧪 Development
-
-### Run Backend with Hot Reload
+### Start the API
 
 ```powershell
 uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### Run Frontend with Hot Reload
+The API is available at `http://127.0.0.1:8000`. Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
+
+### Start the frontend
+
+In a second terminal:
 
 ```powershell
 cd frontend
+pnpm install
 pnpm run dev
 ```
 
-### Check API Documentation
+Use `npm install` and `npm run dev` if pnpm is unavailable. The frontend runs at `http://localhost:3000`.
 
-Visit **http://127.0.0.1:8000/docs** for interactive Swagger UI.
+## API Reference
 
----
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/` | Basic service response |
+| GET | `/api/health` | Reports loaded models and datasets |
+| GET | `/api/players` | Lists players; supports `position` and `limit` query parameters |
+| GET | `/api/player/{player_id}` | Returns player metadata |
+| GET | `/api/stats/{player_id}` | Fetches live career data and returns player projections |
+| GET | `/api/teams` | Lists NBA teams and conference assignments |
+| POST | `/api/predict-matchup` | Predicts a matchup using `home_team` and `away_team` query parameters |
+| GET | `/api/standings` | Returns live Eastern and Western conference standings |
+| GET | `/api/recent-games` | Returns recent games; supports a bounded `limit` parameter |
 
-## 📦 Tech Stack
+Example matchup request:
 
-**Backend:**
-- Python 3.10+
-- FastAPI + Uvicorn
-- Scikit-learn (ML models)
-- Pandas (data processing)
-- nba_api (live data)
+```bash
+curl -X POST "http://127.0.0.1:8000/api/predict-matchup?home_team=Los%20Angeles%20Lakers&away_team=Boston%20Celtics"
+```
 
-**Frontend:**
-- Next.js 16 (React)
-- TypeScript
-- Tailwind CSS
-- shadcn/ui components
+The matchup response includes `homeTeam`, `awayTeam`, `homeScore`, `awayScore`, `winner`, `winProbability`, `homeWinProbability`, `awayWinProbability`, `scoreDifferential`, and `h2hHistoricalRate`.
 
----
+## Project Structure
 
-## 📝 License
+```text
+NBA-Predictor/
+├── api/
+│   └── main.py                 # FastAPI application and API routes
+├── Data/archive/               # Source CSV datasets
+│   ├── Games.csv
+│   ├── LeagueSchedule24_25.csv
+│   ├── LeagueSchedule25_26.csv
+│   ├── Players.csv
+│   ├── PlayerStatistics.csv
+│   ├── TeamHistories.csv
+│   └── TeamStatistics.csv
+├── frontend/
+│   ├── app/                    # Next.js App Router pages and proxy route
+│   ├── components/             # Application and UI components
+│   ├── hooks/                  # React data hooks
+│   └── lib/                    # API client, types, and utilities
+├── models/                     # Locally generated model artifacts
+├── src/
+│   ├── data_pipeline.py        # Feature preparation
+│   ├── data_pipeline_improved.py
+│   ├── evaluate_model.py       # Model evaluation utilities
+│   ├── predictor.py             # Player prediction wrapper
+│   ├── train_advanced.py        # Player model training
+│   └── train_matchup.py         # Matchup model training
+├── requirements.txt
+└── ARCHITECTURE.md
+```
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Training and Development
 
----
+Retrain the player model with:
 
-## 🙏 Acknowledgments
+```powershell
+python -m src.train_advanced
+```
 
-- NBA data sourced from public APIs and datasets
-- Built with ❤️ using modern ML and web technologies
+Retrain the matchup model with:
 
----
+```powershell
+python -m src.train_matchup
+```
 
-**Made by Josh** 🏀
+Run the frontend production build with:
 
+```powershell
+cd frontend
+pnpm run build
+pnpm start
+```
+
+## Technology Stack
+
+- **Backend:** Python, FastAPI, Uvicorn, Pandas, NumPy, Scikit-learn, Joblib, and `nba_api`
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS, and Radix UI-based components
+- **Modeling:** Gradient Boosting regression and classification with standardized feature matrices
+- **Data:** Historical player, team, game, and schedule CSV datasets
